@@ -1,0 +1,929 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.0.0-rc.4/css/tom-select.min.css" integrity="sha512-43fHB3GLgZfz8QXl1RPQ8O66oIgv3po9cJ5erMt1c4QISq9dYb195T3vr5ImnJPXuVroKcGBPXBFKETW8jrPNQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.0.0-rc.4/js/tom-select.complete.js" integrity="sha512-jeF9CfnvzDiw9G9xiksVjxR2lib44Gnovvkv+3CgCG6NXCD4gqlA5nDAVW5WjpA+i+/zKsUWV5xNEbW1X/HH0Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 100vh;
+                 background-color: #111111;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+             #loadingBar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width: 100%;
+                 height: 100vh;
+                 background-color:rgba(200,200,200,0.8);
+                 -webkit-transition: all 0.5s ease;
+                 -moz-transition: all 0.5s ease;
+                 -ms-transition: all 0.5s ease;
+                 -o-transition: all 0.5s ease;
+                 transition: all 0.5s ease;
+                 opacity:1;
+             }
+
+             #bar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width:20px;
+                 height:20px;
+                 margin:auto auto auto auto;
+                 border-radius:11px;
+                 border:2px solid rgba(30,30,30,0.05);
+                 background: rgb(0, 173, 246); /* Old browsers */
+                 box-shadow: 2px 0px 4px rgba(0,0,0,0.4);
+             }
+
+             #border {
+                 position:absolute;
+                 top:10px;
+                 left:10px;
+                 width:500px;
+                 height:23px;
+                 margin:auto auto auto auto;
+                 box-shadow: 0px 0px 4px rgba(0,0,0,0.2);
+                 border-radius:10px;
+             }
+
+             #text {
+                 position:absolute;
+                 top:8px;
+                 left:530px;
+                 width:30px;
+                 height:50px;
+                 margin:auto auto auto auto;
+                 font-size:22px;
+                 color: #000000;
+             }
+
+             div.outerBorder {
+                 position:relative;
+                 top:400px;
+                 width:600px;
+                 height:44px;
+                 margin:auto auto auto auto;
+                 border:8px solid rgba(0,0,0,0.1);
+                 background: rgb(252,252,252); /* Old browsers */
+                 background: -moz-linear-gradient(top,  rgba(252,252,252,1) 0%, rgba(237,237,237,1) 100%); /* FF3.6+ */
+                 background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(252,252,252,1)), color-stop(100%,rgba(237,237,237,1))); /* Chrome,Safari4+ */
+                 background: -webkit-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Chrome10+,Safari5.1+ */
+                 background: -o-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Opera 11.10+ */
+                 background: -ms-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* IE10+ */
+                 background: linear-gradient(to bottom,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* W3C */
+                 filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#fcfcfc', endColorstr='#ededed',GradientType=0 ); /* IE6-9 */
+                 border-radius:72px;
+                 box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+             }
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+                <div id="select-menu" class="card-header">
+                    <div class="row no-gutters">
+                        <div class="col-10 pb-2">
+                            <select
+                            class="form-select"
+                            aria-label="Default select example"
+                            onchange="selectNode([value]);"
+                            id="select-node"
+                            placeholder="Select node..."
+                            >
+                                <option selected>Select a Node by ID</option>
+                                
+                                    <option value="Attack on Titan">Attack on Titan</option>
+                                
+                                    <option value="Kaiju">Kaiju</option>
+                                
+                                    <option value="Revenge">Revenge</option>
+                                
+                                    <option value="Military">Military</option>
+                                
+                                    <option value="Tragedy">Tragedy</option>
+                                
+                                    <option value="Post-Apocalyptic">Post-Apocalyptic</option>
+                                
+                                    <option value="Demon Slayer: Kimetsu no Yaiba">Demon Slayer: Kimetsu no Yaiba</option>
+                                
+                                    <option value="Demons">Demons</option>
+                                
+                                    <option value="Shounen">Shounen</option>
+                                
+                                    <option value="Swordplay">Swordplay</option>
+                                
+                                    <option value="Male Protagonist">Male Protagonist</option>
+                                
+                                    <option value="Vampire">Vampire</option>
+                                
+                                    <option value="JUJUTSU KAISEN">JUJUTSU KAISEN</option>
+                                
+                                    <option value="Urban Fantasy">Urban Fantasy</option>
+                                
+                                    <option value="Curses">Curses</option>
+                                
+                                    <option value="Super Power">Super Power</option>
+                                
+                                    <option value="Youkai">Youkai</option>
+                                
+                                    <option value="Death Note">Death Note</option>
+                                
+                                    <option value="Crime">Crime</option>
+                                
+                                    <option value="Detective">Detective</option>
+                                
+                                    <option value="Anti-Hero">Anti-Hero</option>
+                                
+                                    <option value="Fugitive">Fugitive</option>
+                                
+                                    <option value="My Hero Academia">My Hero Academia</option>
+                                
+                                    <option value="Superhero">Superhero</option>
+                                
+                                    <option value="Primarily Teen Cast">Primarily Teen Cast</option>
+                                
+                                    <option value="Hunter x Hunter (2011)">Hunter x Hunter (2011)</option>
+                                
+                                    <option value="Travel">Travel</option>
+                                
+                                    <option value="One-Punch Man">One-Punch Man</option>
+                                
+                                    <option value="Parody">Parody</option>
+                                
+                                    <option value="Satire">Satire</option>
+                                
+                                    <option value="Tokyo Ghoul">Tokyo Ghoul</option>
+                                
+                                    <option value="Gore">Gore</option>
+                                
+                                    <option value="Survival">Survival</option>
+                                
+                                    <option value="Body Horror">Body Horror</option>
+                                
+                                    <option value="ONE PIECE">ONE PIECE</option>
+                                
+                                    <option value="Pirates">Pirates</option>
+                                
+                                    <option value="Ensemble Cast">Ensemble Cast</option>
+                                
+                                    <option value="Attack on Titan Season 2">Attack on Titan Season 2</option>
+                                
+                                    <option value="Shapeshifting">Shapeshifting</option>
+                                
+                                    <option value="Espionage">Espionage</option>
+                                
+                                    <option value="Fullmetal Alchemist: Brotherhood">Fullmetal Alchemist: Brotherhood</option>
+                                
+                                    <option value="Alchemy">Alchemy</option>
+                                
+                                    <option value="Conspiracy">Conspiracy</option>
+                                
+                                    <option value="War">War</option>
+                                
+                                    <option value="Naruto">Naruto</option>
+                                
+                                    <option value="Ninja">Ninja</option>
+                                
+                                    <option value="Coming of Age">Coming of Age</option>
+                                
+                                    <option value="Orphan">Orphan</option>
+                                
+                                    <option value="Sword Art Online">Sword Art Online</option>
+                                
+                                    <option value="Virtual World">Virtual World</option>
+                                
+                                    <option value="Death Game">Death Game</option>
+                                
+                                    <option value="Video Games">Video Games</option>
+                                
+                                    <option value="Your Name.">Your Name.</option>
+                                
+                                    <option value="Body Swapping">Body Swapping</option>
+                                
+                                    <option value="Time Manipulation">Time Manipulation</option>
+                                
+                                    <option value="Memory Manipulation">Memory Manipulation</option>
+                                
+                                    <option value="A Silent Voice">A Silent Voice</option>
+                                
+                                    <option value="Disability">Disability</option>
+                                
+                                    <option value="Bullying">Bullying</option>
+                                
+                                    <option value="Rehabilitation">Rehabilitation</option>
+                                
+                                    <option value="Language Barrier">Language Barrier</option>
+                                
+                                    <option value="Attack on Titan Season 3">Attack on Titan Season 3</option>
+                                
+                                    <option value="Politics">Politics</option>
+                                
+                                    <option value="My Hero Academia Season 2">My Hero Academia Season 2</option>
+                                
+                                    <option value="School">School</option>
+                                
+                                    <option value="Attack on Titan Final Season">Attack on Titan Final Season</option>
+                                
+                                    <option value="The Promised Neverland">The Promised Neverland</option>
+                                
+                                    <option value="Dystopian">Dystopian</option>
+                                
+                                    <option value="Primarily Child Cast">Primarily Child Cast</option>
+                                
+                                    <option value="Assassination Classroom">Assassination Classroom</option>
+                                
+                                    <option value="Assassins">Assassins</option>
+                                
+                                    <option value="Teacher">Teacher</option>
+                                
+                                    <option value="Mob Psycho 100">Mob Psycho 100</option>
+                                
+                                    <option value="Philosophy">Philosophy</option>
+                                
+                                    <option value="Ghost">Ghost</option>
+                                
+                                    <option value="Chainsaw Man">Chainsaw Man</option>
+                                
+                                    <option value="Monster Boy">Monster Boy</option>
+                                
+                                    <option value="Your lie in April">Your lie in April</option>
+                                
+                                    <option value="Classical Music">Classical Music</option>
+                                
+                                    <option value="Re:ZERO -Starting Life in Another World-">Re:ZERO -Starting Life in Another World-</option>
+                                
+                                    <option value="Isekai">Isekai</option>
+                                
+                                    <option value="Time Loop">Time Loop</option>
+                                
+                                    <option value="Attack on Titan Season 3 Part 2">Attack on Titan Season 3 Part 2</option>
+                                
+                                    <option value="Naruto: Shippuden">Naruto: Shippuden</option>
+                                
+                                    <option value="ERASED">ERASED</option>
+                                
+                                    <option value="Age Regression">Age Regression</option>
+                                
+                                    <option value="My Hero Academia Season 3">My Hero Academia Season 3</option>
+                                
+                                    <option value="Boarding School">Boarding School</option>
+                                
+                                    <option value="Steins;Gate">Steins;Gate</option>
+                                
+                                    <option value="Alternate Universe">Alternate Universe</option>
+                                
+                                    <option value="HAIKYU!!">HAIKYU!!</option>
+                                
+                                    <option value="Volleyball">Volleyball</option>
+                                
+                                    <option value="School Club">School Club</option>
+                                
+                                    <option value="Primarily Male Cast">Primarily Male Cast</option>
+                                
+                                    <option value="Rascal Does Not Dream of Bunny Girl Senpai">Rascal Does Not Dream of Bunny Girl Senpai</option>
+                                
+                                    <option value="Heterosexual">Heterosexual</option>
+                                
+                                    <option value="Black Clover">Black Clover</option>
+                                
+                                    <option value="Magic">Magic</option>
+                                
+                                    <option value="Found Family">Found Family</option>
+                                
+                                    <option value="SPY x FAMILY">SPY x FAMILY</option>
+                                
+                                    <option value="Family Life">Family Life</option>
+                                
+                                    <option value="Fake Relationship">Fake Relationship</option>
+                                
+                                    <option value="Parenthood">Parenthood</option>
+                                
+                                    <option value="Kaguya-sama: Love is War">Kaguya-sama: Love is War</option>
+                                
+                                    <option value="Tsundere">Tsundere</option>
+                                
+                                    <option value="Dr. STONE">Dr. STONE</option>
+                                
+                                    <option value="Lost Civilization">Lost Civilization</option>
+                                
+                                    <option value="Educational">Educational</option>
+                                
+                                    <option value="Time Skip">Time Skip</option>
+                                
+                                    <option value="Violet Evergarden">Violet Evergarden</option>
+                                
+                                    <option value="Writing">Writing</option>
+                                
+                                    <option value="Female Protagonist">Female Protagonist</option>
+                                
+                                    <option value="No Game, No Life">No Game, No Life</option>
+                                
+                                    <option value="Gambling">Gambling</option>
+                                
+                                    <option value="Hikikomori">Hikikomori</option>
+                                
+                                    <option value="Noragami">Noragami</option>
+                                
+                                    <option value="Gods">Gods</option>
+                                
+                                    <option value="Toradora!">Toradora!</option>
+                                
+                                    <option value="Love Triangle">Love Triangle</option>
+                                
+                                    <option value="Akame ga Kill!">Akame ga Kill!</option>
+                                
+                                    <option value="Vinland Saga">Vinland Saga</option>
+                                
+                                    <option value="Vikings">Vikings</option>
+                                
+                                    <option value="Foreign">Foreign</option>
+                                
+                                    <option value="Historical">Historical</option>
+                                
+                                    <option value="My Hero Academia Season 4">My Hero Academia Season 4</option>
+                                
+                                    <option value="The Seven Deadly Sins">The Seven Deadly Sins</option>
+                                
+                                    <option value="Horimiya">Horimiya</option>
+                                
+                                    <option value="KONOSUBA -God's blessing on this wonderful world!">KONOSUBA -God's blessing on this wonderful world!</option>
+                                
+                                    <option value="Primarily Female Cast">Primarily Female Cast</option>
+                                
+                                    <option value="Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train">Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train</option>
+                                
+                                    <option value="Trains">Trains</option>
+                                
+                                    <option value="Bleach">Bleach</option>
+                                
+                                    <option value="Afterlife">Afterlife</option>
+                                
+                                    <option value="Parasyte -the maxim-">Parasyte -the maxim-</option>
+                                
+                                    <option value="DARLING in the FRANXX">DARLING in the FRANXX</option>
+                                
+                                    <option value="Cohabitation">Cohabitation</option>
+                                
+                                    <option value="Psychosexual">Psychosexual</option>
+                                
+                                    <option value="Super Robot">Super Robot</option>
+                                
+                                    <option value="Code Geass: Lelouch of the Rebellion">Code Geass: Lelouch of the Rebellion</option>
+                                
+                                    <option value="Class Struggle">Class Struggle</option>
+                                
+                                    <option value="Neon Genesis Evangelion">Neon Genesis Evangelion</option>
+                                
+                                    <option value="Fire Force">Fire Force</option>
+                                
+                                    <option value="Firefighters">Firefighters</option>
+                                
+                                    <option value="Spirited Away">Spirited Away</option>
+                                
+                                    <option value="Demon Slayer: Kimetsu no Yaiba Entertainment District Arc">Demon Slayer: Kimetsu no Yaiba Entertainment District Arc</option>
+                                
+                                    <option value="Oiran">Oiran</option>
+                                
+                                    <option value="JoJo's Bizarre Adventure (TV)">JoJo's Bizarre Adventure (TV)</option>
+                                
+                                    <option value="JUJUTSU KAISEN Season 2">JUJUTSU KAISEN Season 2</option>
+                                
+                                    <option value="Urban">Urban</option>
+                                
+                                    <option value="Death Parade">Death Parade</option>
+                                
+                                    <option value="Amnesia">Amnesia</option>
+                                
+                                    <option value="One-Punch Man Season 2">One-Punch Man Season 2</option>
+                                
+                                    <option value="Cowboy Bebop">Cowboy Bebop</option>
+                                
+                                    <option value="Space">Space</option>
+                                
+                                    <option value="Episodic">Episodic</option>
+                                
+                                    <option value="Primarily Adult Cast">Primarily Adult Cast</option>
+                                
+                                    <option value="Blue Exorcist">Blue Exorcist</option>
+                                
+                                    <option value="Kakegurui">Kakegurui</option>
+                                
+                                    <option value="Masochism">Masochism</option>
+                                
+                                    <option value="The Rising of the Shield Hero">The Rising of the Shield Hero</option>
+                                
+                                    <option value="Frieren: Beyond Journey’s End">Frieren: Beyond Journey’s End</option>
+                                
+                                    <option value="Elf">Elf</option>
+                                
+                                    <option value="Sword Art Online II">Sword Art Online II</option>
+                                
+                                    <option value="Battle Royale">Battle Royale</option>
+                                
+                                    <option value="That Time I Got Reincarnated as a Slime">That Time I Got Reincarnated as a Slime</option>
+                                
+                                    <option value="Reincarnation">Reincarnation</option>
+                                
+                                    <option value="Kingdom Management">Kingdom Management</option>
+                                
+                                    <option value="Mob Psycho 100 II">Mob Psycho 100 II</option>
+                                
+                                    <option value="Tokyo Revengers">Tokyo Revengers</option>
+                                
+                                    <option value="Gangs">Gangs</option>
+                                
+                                    <option value="Delinquents">Delinquents</option>
+                                
+                                    <option value="Angel Beats!">Angel Beats!</option>
+                                
+                                    <option value="Mushoku Tensei: Jobless Reincarnation">Mushoku Tensei: Jobless Reincarnation</option>
+                                
+                                    <option value="Classroom of the Elite">Classroom of the Elite</option>
+                                
+                                    <option value="Kaguya-sama: Love is War?">Kaguya-sama: Love is War?</option>
+                                
+                                    <option value="Attack on Titan Final Season Part 2">Attack on Titan Final Season Part 2</option>
+                                
+                                    <option value="The Future Diary">The Future Diary</option>
+                                
+                                    <option value="Yandere">Yandere</option>
+                                
+                                    <option value="Charlotte">Charlotte</option>
+                                
+                                    <option value="Solo Leveling">Solo Leveling</option>
+                                
+                                    <option value="Dungeon">Dungeon</option>
+                                
+                                    <option value="JUJUTSU KAISEN 0">JUJUTSU KAISEN 0</option>
+                                
+                                    <option value="Bungo Stray Dogs">Bungo Stray Dogs</option>
+                                
+                                    <option value="Mafia">Mafia</option>
+                                
+                                    <option value="Kill la Kill">Kill la Kill</option>
+                                
+                                    <option value="Henshin">Henshin</option>
+                                
+                                    <option value="Nudity">Nudity</option>
+                                
+                                    <option value="Surreal Comedy">Surreal Comedy</option>
+                                
+                                    <option value="My Hero Academia Season 5">My Hero Academia Season 5</option>
+                                
+                                    <option value="My Dress-Up Darling">My Dress-Up Darling</option>
+                                
+                                    <option value="Cosplay">Cosplay</option>
+                                
+                                    <option value="Otaku Culture">Otaku Culture</option>
+                                
+                                    <option value="Fashion">Fashion</option>
+                                
+                                    <option value="Tokyo Ghoul √A">Tokyo Ghoul √A</option>
+                                
+                                    <option value="Food Wars!">Food Wars!</option>
+                                
+                                    <option value="Food">Food</option>
+                                
+                                    <option value="Made in Abyss">Made in Abyss</option>
+                                
+                                    <option value="Outdoor Activities">Outdoor Activities</option>
+                                
+                                    <option value="Environmental">Environmental</option>
+                                
+                                    <option value="HAIKYU!! 2nd Season">HAIKYU!! 2nd Season</option>
+                                
+                                    <option value="Overlord">Overlord</option>
+                                
+                                    <option value="Skeleton">Skeleton</option>
+                                
+                                    <option value="Anohana: The Flower We Saw That Day">Anohana: The Flower We Saw That Day</option>
+                                
+                                    <option value="The Devil is a Part-Timer!">The Devil is a Part-Timer!</option>
+                                
+                                    <option value="Reverse Isekai">Reverse Isekai</option>
+                                
+                                    <option value="Work">Work</option>
+                                
+                                    <option value="Is It Wrong to Try to Pick Up Girls in a Dungeon?">Is It Wrong to Try to Pick Up Girls in a Dungeon?</option>
+                                
+                                    <option value="Medieval">Medieval</option>
+                                
+                                    <option value="Soul Eater">Soul Eater</option>
+                                
+                                    <option value="Another">Another</option>
+                                
+                                    <option value="Fairy Tail">Fairy Tail</option>
+                                
+                                    <option value="Fairy Tale">Fairy Tale</option>
+                                
+                                    <option value="My Teen Romantic Comedy SNAFU">My Teen Romantic Comedy SNAFU</option>
+                                
+                                    <option value="Gurren Lagann">Gurren Lagann</option>
+                                
+                                    <option value="KONOSUBA -God's blessing on this wonderful world! 2">KONOSUBA -God's blessing on this wonderful world! 2</option>
+                                
+                                    <option value="Dororo">Dororo</option>
+                                
+                                    <option value="Re:ZERO -Starting Life in Another World- Season 2">Re:ZERO -Starting Life in Another World- Season 2</option>
+                                
+                                    <option value="Assassination Classroom Second Season">Assassination Classroom Second Season</option>
+                                
+                                    <option value="I Want to Eat Your Pancreas">I Want to Eat Your Pancreas</option>
+                                
+                                    <option value="DAN DA DAN">DAN DA DAN</option>
+                                
+                                    <option value="Aliens">Aliens</option>
+                                
+                                    <option value="HAIKYU!! 3rd Season">HAIKYU!! 3rd Season</option>
+                                
+                            </select>
+                        </div>
+                        <div class="col-2 pb-2">
+                            <button type="button" class="btn btn-primary btn-block" onclick="neighbourhoodHighlight({nodes: []});">Reset Selection</button>
+                        </div>
+                    </div>
+                </div>
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+            <div id="loadingBar">
+              <div class="outerBorder">
+                <div id="text">0%</div>
+                <div id="border">
+                  <div id="bar"></div>
+                </div>
+              </div>
+            </div>
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+                  new TomSelect("#select-node",{
+                      create: false,
+                      sortField: {
+                          field: "text",
+                          direction: "asc"
+                      }
+                  });
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#3b82f6", "font": {"color": "white"}, "id": "Attack on Titan", "label": "Attack on Titan", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Kaiju", "label": "Kaiju", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Revenge", "label": "Revenge", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Military", "label": "Military", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Tragedy", "label": "Tragedy", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Post-Apocalyptic", "label": "Post-Apocalyptic", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Demon Slayer: Kimetsu no Yaiba", "label": "Demon Slayer: Kimetsu no Yaiba", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Demons", "label": "Demons", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Shounen", "label": "Shounen", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Swordplay", "label": "Swordplay", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Male Protagonist", "label": "Male Protagonist", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Vampire", "label": "Vampire", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "JUJUTSU KAISEN", "label": "JUJUTSU KAISEN", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Urban Fantasy", "label": "Urban Fantasy", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Curses", "label": "Curses", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Super Power", "label": "Super Power", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Youkai", "label": "Youkai", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Death Note", "label": "Death Note", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Crime", "label": "Crime", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Detective", "label": "Detective", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Anti-Hero", "label": "Anti-Hero", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Fugitive", "label": "Fugitive", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Hero Academia", "label": "My Hero Academia", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Superhero", "label": "Superhero", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Primarily Teen Cast", "label": "Primarily Teen Cast", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Hunter x Hunter (2011)", "label": "Hunter x Hunter (2011)", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Travel", "label": "Travel", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "One-Punch Man", "label": "One-Punch Man", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Parody", "label": "Parody", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Satire", "label": "Satire", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Tokyo Ghoul", "label": "Tokyo Ghoul", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Gore", "label": "Gore", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Survival", "label": "Survival", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Body Horror", "label": "Body Horror", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "ONE PIECE", "label": "ONE PIECE", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Pirates", "label": "Pirates", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Ensemble Cast", "label": "Ensemble Cast", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Attack on Titan Season 2", "label": "Attack on Titan Season 2", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Shapeshifting", "label": "Shapeshifting", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Espionage", "label": "Espionage", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Fullmetal Alchemist: Brotherhood", "label": "Fullmetal Alchemist: Brotherhood", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Alchemy", "label": "Alchemy", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Conspiracy", "label": "Conspiracy", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "War", "label": "War", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Naruto", "label": "Naruto", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Ninja", "label": "Ninja", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Coming of Age", "label": "Coming of Age", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Orphan", "label": "Orphan", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Sword Art Online", "label": "Sword Art Online", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Virtual World", "label": "Virtual World", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Death Game", "label": "Death Game", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Video Games", "label": "Video Games", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Your Name.", "label": "Your Name.", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Body Swapping", "label": "Body Swapping", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Time Manipulation", "label": "Time Manipulation", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Memory Manipulation", "label": "Memory Manipulation", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "A Silent Voice", "label": "A Silent Voice", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Disability", "label": "Disability", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Bullying", "label": "Bullying", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Rehabilitation", "label": "Rehabilitation", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Language Barrier", "label": "Language Barrier", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Attack on Titan Season 3", "label": "Attack on Titan Season 3", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Politics", "label": "Politics", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Hero Academia Season 2", "label": "My Hero Academia Season 2", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "School", "label": "School", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Attack on Titan Final Season", "label": "Attack on Titan Final Season", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "The Promised Neverland", "label": "The Promised Neverland", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Dystopian", "label": "Dystopian", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Primarily Child Cast", "label": "Primarily Child Cast", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Assassination Classroom", "label": "Assassination Classroom", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Assassins", "label": "Assassins", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Teacher", "label": "Teacher", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Mob Psycho 100", "label": "Mob Psycho 100", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Philosophy", "label": "Philosophy", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Ghost", "label": "Ghost", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Chainsaw Man", "label": "Chainsaw Man", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Monster Boy", "label": "Monster Boy", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Your lie in April", "label": "Your lie in April", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Classical Music", "label": "Classical Music", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Re:ZERO -Starting Life in Another World-", "label": "Re:ZERO -Starting Life in Another World-", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Isekai", "label": "Isekai", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Time Loop", "label": "Time Loop", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Attack on Titan Season 3 Part 2", "label": "Attack on Titan Season 3 Part 2", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Naruto: Shippuden", "label": "Naruto: Shippuden", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "ERASED", "label": "ERASED", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Age Regression", "label": "Age Regression", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Hero Academia Season 3", "label": "My Hero Academia Season 3", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Boarding School", "label": "Boarding School", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Steins;Gate", "label": "Steins;Gate", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Alternate Universe", "label": "Alternate Universe", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "HAIKYU!!", "label": "HAIKYU!!", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Volleyball", "label": "Volleyball", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "School Club", "label": "School Club", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Primarily Male Cast", "label": "Primarily Male Cast", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Rascal Does Not Dream of Bunny Girl Senpai", "label": "Rascal Does Not Dream of Bunny Girl Senpai", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Heterosexual", "label": "Heterosexual", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Black Clover", "label": "Black Clover", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Magic", "label": "Magic", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Found Family", "label": "Found Family", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "SPY x FAMILY", "label": "SPY x FAMILY", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Family Life", "label": "Family Life", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Fake Relationship", "label": "Fake Relationship", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Parenthood", "label": "Parenthood", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Kaguya-sama: Love is War", "label": "Kaguya-sama: Love is War", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Tsundere", "label": "Tsundere", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Dr. STONE", "label": "Dr. STONE", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Lost Civilization", "label": "Lost Civilization", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Educational", "label": "Educational", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Time Skip", "label": "Time Skip", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Violet Evergarden", "label": "Violet Evergarden", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Writing", "label": "Writing", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Female Protagonist", "label": "Female Protagonist", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "No Game, No Life", "label": "No Game, No Life", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Gambling", "label": "Gambling", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Hikikomori", "label": "Hikikomori", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Noragami", "label": "Noragami", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Gods", "label": "Gods", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Toradora!", "label": "Toradora!", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Love Triangle", "label": "Love Triangle", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Akame ga Kill!", "label": "Akame ga Kill!", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Vinland Saga", "label": "Vinland Saga", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Vikings", "label": "Vikings", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Foreign", "label": "Foreign", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Historical", "label": "Historical", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Hero Academia Season 4", "label": "My Hero Academia Season 4", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "The Seven Deadly Sins", "label": "The Seven Deadly Sins", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Horimiya", "label": "Horimiya", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "KONOSUBA -God\u0027s blessing on this wonderful world!", "label": "KONOSUBA -God\u0027s blessing on this wonderful world!", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Primarily Female Cast", "label": "Primarily Female Cast", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "label": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Trains", "label": "Trains", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Bleach", "label": "Bleach", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Afterlife", "label": "Afterlife", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Parasyte -the maxim-", "label": "Parasyte -the maxim-", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "DARLING in the FRANXX", "label": "DARLING in the FRANXX", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Cohabitation", "label": "Cohabitation", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Psychosexual", "label": "Psychosexual", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Super Robot", "label": "Super Robot", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Code Geass: Lelouch of the Rebellion", "label": "Code Geass: Lelouch of the Rebellion", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Class Struggle", "label": "Class Struggle", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Neon Genesis Evangelion", "label": "Neon Genesis Evangelion", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Fire Force", "label": "Fire Force", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Firefighters", "label": "Firefighters", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Spirited Away", "label": "Spirited Away", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "label": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Oiran", "label": "Oiran", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "JoJo\u0027s Bizarre Adventure (TV)", "label": "JoJo\u0027s Bizarre Adventure (TV)", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "JUJUTSU KAISEN Season 2", "label": "JUJUTSU KAISEN Season 2", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Urban", "label": "Urban", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Death Parade", "label": "Death Parade", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Amnesia", "label": "Amnesia", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "One-Punch Man Season 2", "label": "One-Punch Man Season 2", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Cowboy Bebop", "label": "Cowboy Bebop", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Space", "label": "Space", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Episodic", "label": "Episodic", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Primarily Adult Cast", "label": "Primarily Adult Cast", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Blue Exorcist", "label": "Blue Exorcist", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Kakegurui", "label": "Kakegurui", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Masochism", "label": "Masochism", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "The Rising of the Shield Hero", "label": "The Rising of the Shield Hero", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Frieren: Beyond Journey\u2019s End", "label": "Frieren: Beyond Journey\u2019s End", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Elf", "label": "Elf", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Sword Art Online II", "label": "Sword Art Online II", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Battle Royale", "label": "Battle Royale", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "That Time I Got Reincarnated as a Slime", "label": "That Time I Got Reincarnated as a Slime", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Reincarnation", "label": "Reincarnation", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Kingdom Management", "label": "Kingdom Management", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Mob Psycho 100 II", "label": "Mob Psycho 100 II", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Tokyo Revengers", "label": "Tokyo Revengers", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Gangs", "label": "Gangs", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Delinquents", "label": "Delinquents", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Angel Beats!", "label": "Angel Beats!", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Mushoku Tensei: Jobless Reincarnation", "label": "Mushoku Tensei: Jobless Reincarnation", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Classroom of the Elite", "label": "Classroom of the Elite", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Kaguya-sama: Love is War?", "label": "Kaguya-sama: Love is War?", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Attack on Titan Final Season Part 2", "label": "Attack on Titan Final Season Part 2", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "The Future Diary", "label": "The Future Diary", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Yandere", "label": "Yandere", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Charlotte", "label": "Charlotte", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Solo Leveling", "label": "Solo Leveling", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Dungeon", "label": "Dungeon", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "JUJUTSU KAISEN 0", "label": "JUJUTSU KAISEN 0", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Bungo Stray Dogs", "label": "Bungo Stray Dogs", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Mafia", "label": "Mafia", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Kill la Kill", "label": "Kill la Kill", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Henshin", "label": "Henshin", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Nudity", "label": "Nudity", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Surreal Comedy", "label": "Surreal Comedy", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Hero Academia Season 5", "label": "My Hero Academia Season 5", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Dress-Up Darling", "label": "My Dress-Up Darling", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Cosplay", "label": "Cosplay", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Otaku Culture", "label": "Otaku Culture", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Fashion", "label": "Fashion", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Tokyo Ghoul \u221aA", "label": "Tokyo Ghoul \u221aA", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Food Wars!", "label": "Food Wars!", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Food", "label": "Food", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Made in Abyss", "label": "Made in Abyss", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Outdoor Activities", "label": "Outdoor Activities", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Environmental", "label": "Environmental", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "HAIKYU!! 2nd Season", "label": "HAIKYU!! 2nd Season", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Overlord", "label": "Overlord", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Skeleton", "label": "Skeleton", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Anohana: The Flower We Saw That Day", "label": "Anohana: The Flower We Saw That Day", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "The Devil is a Part-Timer!", "label": "The Devil is a Part-Timer!", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Reverse Isekai", "label": "Reverse Isekai", "shape": "square", "size": 15}, {"color": "#f97316", "font": {"color": "white"}, "id": "Work", "label": "Work", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "label": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Medieval", "label": "Medieval", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Soul Eater", "label": "Soul Eater", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Another", "label": "Another", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Fairy Tail", "label": "Fairy Tail", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Fairy Tale", "label": "Fairy Tale", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "My Teen Romantic Comedy SNAFU", "label": "My Teen Romantic Comedy SNAFU", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Gurren Lagann", "label": "Gurren Lagann", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "label": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Dororo", "label": "Dororo", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Re:ZERO -Starting Life in Another World- Season 2", "label": "Re:ZERO -Starting Life in Another World- Season 2", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "Assassination Classroom Second Season", "label": "Assassination Classroom Second Season", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "I Want to Eat Your Pancreas", "label": "I Want to Eat Your Pancreas", "shape": "dot", "size": 25}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "DAN DA DAN", "label": "DAN DA DAN", "shape": "dot", "size": 25}, {"color": "#f97316", "font": {"color": "white"}, "id": "Aliens", "label": "Aliens", "shape": "square", "size": 15}, {"color": "#3b82f6", "font": {"color": "white"}, "id": "HAIKYU!! 3rd Season", "label": "HAIKYU!! 3rd Season", "shape": "dot", "size": 25}]);
+                  edges = new vis.DataSet([{"color": "#444444", "from": "Attack on Titan", "to": "Kaiju"}, {"color": "#444444", "from": "Attack on Titan", "to": "Revenge"}, {"color": "#444444", "from": "Attack on Titan", "to": "Military"}, {"color": "#444444", "from": "Attack on Titan", "to": "Tragedy"}, {"color": "#444444", "from": "Attack on Titan", "to": "Post-Apocalyptic"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba", "to": "Demons"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba", "to": "Shounen"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba", "to": "Swordplay"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba", "to": "Male Protagonist"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba", "to": "Vampire"}, {"color": "#444444", "from": "JUJUTSU KAISEN", "to": "Urban Fantasy"}, {"color": "#444444", "from": "JUJUTSU KAISEN", "to": "Shounen"}, {"color": "#444444", "from": "JUJUTSU KAISEN", "to": "Curses"}, {"color": "#444444", "from": "JUJUTSU KAISEN", "to": "Super Power"}, {"color": "#444444", "from": "JUJUTSU KAISEN", "to": "Youkai"}, {"color": "#444444", "from": "Death Note", "to": "Crime"}, {"color": "#444444", "from": "Death Note", "to": "Detective"}, {"color": "#444444", "from": "Death Note", "to": "Anti-Hero"}, {"color": "#444444", "from": "Death Note", "to": "Fugitive"}, {"color": "#444444", "from": "Death Note", "to": "Male Protagonist"}, {"color": "#444444", "from": "My Hero Academia", "to": "Super Power"}, {"color": "#444444", "from": "My Hero Academia", "to": "Superhero"}, {"color": "#444444", "from": "My Hero Academia", "to": "Shounen"}, {"color": "#444444", "from": "My Hero Academia", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "My Hero Academia", "to": "Male Protagonist"}, {"color": "#444444", "from": "Hunter x Hunter (2011)", "to": "Shounen"}, {"color": "#444444", "from": "Hunter x Hunter (2011)", "to": "Super Power"}, {"color": "#444444", "from": "Hunter x Hunter (2011)", "to": "Male Protagonist"}, {"color": "#444444", "from": "Hunter x Hunter (2011)", "to": "Travel"}, {"color": "#444444", "from": "Hunter x Hunter (2011)", "to": "Tragedy"}, {"color": "#444444", "from": "One-Punch Man", "to": "Superhero"}, {"color": "#444444", "from": "One-Punch Man", "to": "Super Power"}, {"color": "#444444", "from": "One-Punch Man", "to": "Parody"}, {"color": "#444444", "from": "One-Punch Man", "to": "Male Protagonist"}, {"color": "#444444", "from": "One-Punch Man", "to": "Satire"}, {"color": "#444444", "from": "Tokyo Ghoul", "to": "Gore"}, {"color": "#444444", "from": "Tokyo Ghoul", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Tokyo Ghoul", "to": "Tragedy"}, {"color": "#444444", "from": "Tokyo Ghoul", "to": "Survival"}, {"color": "#444444", "from": "Tokyo Ghoul", "to": "Body Horror"}, {"color": "#444444", "from": "ONE PIECE", "to": "Pirates"}, {"color": "#444444", "from": "ONE PIECE", "to": "Travel"}, {"color": "#444444", "from": "ONE PIECE", "to": "Shounen"}, {"color": "#444444", "from": "ONE PIECE", "to": "Ensemble Cast"}, {"color": "#444444", "from": "ONE PIECE", "to": "Super Power"}, {"color": "#444444", "from": "Attack on Titan Season 2", "to": "Survival"}, {"color": "#444444", "from": "Attack on Titan Season 2", "to": "Post-Apocalyptic"}, {"color": "#444444", "from": "Attack on Titan Season 2", "to": "Shapeshifting"}, {"color": "#444444", "from": "Attack on Titan Season 2", "to": "Tragedy"}, {"color": "#444444", "from": "Attack on Titan Season 2", "to": "Espionage"}, {"color": "#444444", "from": "Fullmetal Alchemist: Brotherhood", "to": "Alchemy"}, {"color": "#444444", "from": "Fullmetal Alchemist: Brotherhood", "to": "Conspiracy"}, {"color": "#444444", "from": "Fullmetal Alchemist: Brotherhood", "to": "Military"}, {"color": "#444444", "from": "Fullmetal Alchemist: Brotherhood", "to": "War"}, {"color": "#444444", "from": "Fullmetal Alchemist: Brotherhood", "to": "Tragedy"}, {"color": "#444444", "from": "Naruto", "to": "Ninja"}, {"color": "#444444", "from": "Naruto", "to": "Shounen"}, {"color": "#444444", "from": "Naruto", "to": "Coming of Age"}, {"color": "#444444", "from": "Naruto", "to": "Male Protagonist"}, {"color": "#444444", "from": "Naruto", "to": "Orphan"}, {"color": "#444444", "from": "Sword Art Online", "to": "Virtual World"}, {"color": "#444444", "from": "Sword Art Online", "to": "Death Game"}, {"color": "#444444", "from": "Sword Art Online", "to": "Video Games"}, {"color": "#444444", "from": "Sword Art Online", "to": "Male Protagonist"}, {"color": "#444444", "from": "Sword Art Online", "to": "Swordplay"}, {"color": "#444444", "from": "Your Name.", "to": "Body Swapping"}, {"color": "#444444", "from": "Your Name.", "to": "Time Manipulation"}, {"color": "#444444", "from": "Your Name.", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Your Name.", "to": "Coming of Age"}, {"color": "#444444", "from": "Your Name.", "to": "Memory Manipulation"}, {"color": "#444444", "from": "A Silent Voice", "to": "Disability"}, {"color": "#444444", "from": "A Silent Voice", "to": "Bullying"}, {"color": "#444444", "from": "A Silent Voice", "to": "Rehabilitation"}, {"color": "#444444", "from": "A Silent Voice", "to": "Language Barrier"}, {"color": "#444444", "from": "A Silent Voice", "to": "Coming of Age"}, {"color": "#444444", "from": "Attack on Titan Season 3", "to": "Conspiracy"}, {"color": "#444444", "from": "Attack on Titan Season 3", "to": "Military"}, {"color": "#444444", "from": "Attack on Titan Season 3", "to": "Tragedy"}, {"color": "#444444", "from": "Attack on Titan Season 3", "to": "Shapeshifting"}, {"color": "#444444", "from": "Attack on Titan Season 3", "to": "Politics"}, {"color": "#444444", "from": "My Hero Academia Season 2", "to": "Super Power"}, {"color": "#444444", "from": "My Hero Academia Season 2", "to": "Superhero"}, {"color": "#444444", "from": "My Hero Academia Season 2", "to": "Shounen"}, {"color": "#444444", "from": "My Hero Academia Season 2", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "My Hero Academia Season 2", "to": "School"}, {"color": "#444444", "from": "Attack on Titan Final Season", "to": "War"}, {"color": "#444444", "from": "Attack on Titan Final Season", "to": "Tragedy"}, {"color": "#444444", "from": "Attack on Titan Final Season", "to": "Military"}, {"color": "#444444", "from": "Attack on Titan Final Season", "to": "Kaiju"}, {"color": "#444444", "from": "Attack on Titan Final Season", "to": "Anti-Hero"}, {"color": "#444444", "from": "The Promised Neverland", "to": "Dystopian"}, {"color": "#444444", "from": "The Promised Neverland", "to": "Survival"}, {"color": "#444444", "from": "The Promised Neverland", "to": "Primarily Child Cast"}, {"color": "#444444", "from": "The Promised Neverland", "to": "Orphan"}, {"color": "#444444", "from": "The Promised Neverland", "to": "Tragedy"}, {"color": "#444444", "from": "Assassination Classroom", "to": "Assassins"}, {"color": "#444444", "from": "Assassination Classroom", "to": "School"}, {"color": "#444444", "from": "Assassination Classroom", "to": "Teacher"}, {"color": "#444444", "from": "Assassination Classroom", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Assassination Classroom", "to": "Shounen"}, {"color": "#444444", "from": "Mob Psycho 100", "to": "Super Power"}, {"color": "#444444", "from": "Mob Psycho 100", "to": "Coming of Age"}, {"color": "#444444", "from": "Mob Psycho 100", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Mob Psycho 100", "to": "Philosophy"}, {"color": "#444444", "from": "Mob Psycho 100", "to": "Ghost"}, {"color": "#444444", "from": "Chainsaw Man", "to": "Demons"}, {"color": "#444444", "from": "Chainsaw Man", "to": "Monster Boy"}, {"color": "#444444", "from": "Chainsaw Man", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Chainsaw Man", "to": "Male Protagonist"}, {"color": "#444444", "from": "Chainsaw Man", "to": "Gore"}, {"color": "#444444", "from": "Your lie in April", "to": "Tragedy"}, {"color": "#444444", "from": "Your lie in April", "to": "Classical Music"}, {"color": "#444444", "from": "Your lie in April", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Your lie in April", "to": "Coming of Age"}, {"color": "#444444", "from": "Your lie in April", "to": "Disability"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World-", "to": "Time Manipulation"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World-", "to": "Isekai"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World-", "to": "Time Loop"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World-", "to": "Tragedy"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World-", "to": "Male Protagonist"}, {"color": "#444444", "from": "Attack on Titan Season 3 Part 2", "to": "Dystopian"}, {"color": "#444444", "from": "Attack on Titan Season 3 Part 2", "to": "Military"}, {"color": "#444444", "from": "Attack on Titan Season 3 Part 2", "to": "Conspiracy"}, {"color": "#444444", "from": "Attack on Titan Season 3 Part 2", "to": "Tragedy"}, {"color": "#444444", "from": "Attack on Titan Season 3 Part 2", "to": "Survival"}, {"color": "#444444", "from": "Naruto: Shippuden", "to": "Ninja"}, {"color": "#444444", "from": "Naruto: Shippuden", "to": "Shounen"}, {"color": "#444444", "from": "Naruto: Shippuden", "to": "Super Power"}, {"color": "#444444", "from": "Naruto: Shippuden", "to": "Male Protagonist"}, {"color": "#444444", "from": "Naruto: Shippuden", "to": "Tragedy"}, {"color": "#444444", "from": "ERASED", "to": "Age Regression"}, {"color": "#444444", "from": "ERASED", "to": "Time Manipulation"}, {"color": "#444444", "from": "ERASED", "to": "Crime"}, {"color": "#444444", "from": "ERASED", "to": "Urban Fantasy"}, {"color": "#444444", "from": "ERASED", "to": "Tragedy"}, {"color": "#444444", "from": "My Hero Academia Season 3", "to": "Superhero"}, {"color": "#444444", "from": "My Hero Academia Season 3", "to": "Super Power"}, {"color": "#444444", "from": "My Hero Academia Season 3", "to": "Shounen"}, {"color": "#444444", "from": "My Hero Academia Season 3", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "My Hero Academia Season 3", "to": "Boarding School"}, {"color": "#444444", "from": "Steins;Gate", "to": "Time Manipulation"}, {"color": "#444444", "from": "Steins;Gate", "to": "Alternate Universe"}, {"color": "#444444", "from": "Steins;Gate", "to": "Time Loop"}, {"color": "#444444", "from": "Steins;Gate", "to": "Conspiracy"}, {"color": "#444444", "from": "Steins;Gate", "to": "Tragedy"}, {"color": "#444444", "from": "HAIKYU!!", "to": "Volleyball"}, {"color": "#444444", "from": "HAIKYU!!", "to": "School Club"}, {"color": "#444444", "from": "HAIKYU!!", "to": "Male Protagonist"}, {"color": "#444444", "from": "HAIKYU!!", "to": "Primarily Male Cast"}, {"color": "#444444", "from": "HAIKYU!!", "to": "Shounen"}, {"color": "#444444", "from": "Rascal Does Not Dream of Bunny Girl Senpai", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Rascal Does Not Dream of Bunny Girl Senpai", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Rascal Does Not Dream of Bunny Girl Senpai", "to": "Heterosexual"}, {"color": "#444444", "from": "Rascal Does Not Dream of Bunny Girl Senpai", "to": "Male Protagonist"}, {"color": "#444444", "from": "Rascal Does Not Dream of Bunny Girl Senpai", "to": "Coming of Age"}, {"color": "#444444", "from": "Black Clover", "to": "Magic"}, {"color": "#444444", "from": "Black Clover", "to": "Shounen"}, {"color": "#444444", "from": "Black Clover", "to": "Found Family"}, {"color": "#444444", "from": "Black Clover", "to": "Male Protagonist"}, {"color": "#444444", "from": "Black Clover", "to": "Super Power"}, {"color": "#444444", "from": "SPY x FAMILY", "to": "Espionage"}, {"color": "#444444", "from": "SPY x FAMILY", "to": "Family Life"}, {"color": "#444444", "from": "SPY x FAMILY", "to": "Found Family"}, {"color": "#444444", "from": "SPY x FAMILY", "to": "Fake Relationship"}, {"color": "#444444", "from": "SPY x FAMILY", "to": "Parenthood"}, {"color": "#444444", "from": "Kaguya-sama: Love is War", "to": "School"}, {"color": "#444444", "from": "Kaguya-sama: Love is War", "to": "Heterosexual"}, {"color": "#444444", "from": "Kaguya-sama: Love is War", "to": "Tsundere"}, {"color": "#444444", "from": "Kaguya-sama: Love is War", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Kaguya-sama: Love is War", "to": "School Club"}, {"color": "#444444", "from": "Dr. STONE", "to": "Post-Apocalyptic"}, {"color": "#444444", "from": "Dr. STONE", "to": "Survival"}, {"color": "#444444", "from": "Dr. STONE", "to": "Lost Civilization"}, {"color": "#444444", "from": "Dr. STONE", "to": "Educational"}, {"color": "#444444", "from": "Dr. STONE", "to": "Time Skip"}, {"color": "#444444", "from": "Violet Evergarden", "to": "Rehabilitation"}, {"color": "#444444", "from": "Violet Evergarden", "to": "Writing"}, {"color": "#444444", "from": "Violet Evergarden", "to": "Tragedy"}, {"color": "#444444", "from": "Violet Evergarden", "to": "Female Protagonist"}, {"color": "#444444", "from": "Violet Evergarden", "to": "Coming of Age"}, {"color": "#444444", "from": "No Game, No Life", "to": "Isekai"}, {"color": "#444444", "from": "No Game, No Life", "to": "Gambling"}, {"color": "#444444", "from": "No Game, No Life", "to": "Alternate Universe"}, {"color": "#444444", "from": "No Game, No Life", "to": "Video Games"}, {"color": "#444444", "from": "No Game, No Life", "to": "Hikikomori"}, {"color": "#444444", "from": "Noragami", "to": "Gods"}, {"color": "#444444", "from": "Noragami", "to": "Youkai"}, {"color": "#444444", "from": "Noragami", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Noragami", "to": "Female Protagonist"}, {"color": "#444444", "from": "Noragami", "to": "Shounen"}, {"color": "#444444", "from": "Toradora!", "to": "Tsundere"}, {"color": "#444444", "from": "Toradora!", "to": "Love Triangle"}, {"color": "#444444", "from": "Toradora!", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Toradora!", "to": "Male Protagonist"}, {"color": "#444444", "from": "Toradora!", "to": "School"}, {"color": "#444444", "from": "Akame ga Kill!", "to": "Assassins"}, {"color": "#444444", "from": "Akame ga Kill!", "to": "Tragedy"}, {"color": "#444444", "from": "Akame ga Kill!", "to": "Politics"}, {"color": "#444444", "from": "Akame ga Kill!", "to": "Shounen"}, {"color": "#444444", "from": "Akame ga Kill!", "to": "Gore"}, {"color": "#444444", "from": "Vinland Saga", "to": "Vikings"}, {"color": "#444444", "from": "Vinland Saga", "to": "Revenge"}, {"color": "#444444", "from": "Vinland Saga", "to": "Foreign"}, {"color": "#444444", "from": "Vinland Saga", "to": "War"}, {"color": "#444444", "from": "Vinland Saga", "to": "Historical"}, {"color": "#444444", "from": "My Hero Academia Season 4", "to": "Superhero"}, {"color": "#444444", "from": "My Hero Academia Season 4", "to": "Super Power"}, {"color": "#444444", "from": "My Hero Academia Season 4", "to": "Shounen"}, {"color": "#444444", "from": "My Hero Academia Season 4", "to": "Male Protagonist"}, {"color": "#444444", "from": "My Hero Academia Season 4", "to": "School"}, {"color": "#444444", "from": "The Seven Deadly Sins", "to": "Ensemble Cast"}, {"color": "#444444", "from": "The Seven Deadly Sins", "to": "Shounen"}, {"color": "#444444", "from": "The Seven Deadly Sins", "to": "Magic"}, {"color": "#444444", "from": "The Seven Deadly Sins", "to": "Demons"}, {"color": "#444444", "from": "The Seven Deadly Sins", "to": "Male Protagonist"}, {"color": "#444444", "from": "Horimiya", "to": "School"}, {"color": "#444444", "from": "Horimiya", "to": "Family Life"}, {"color": "#444444", "from": "Horimiya", "to": "Male Protagonist"}, {"color": "#444444", "from": "Horimiya", "to": "Female Protagonist"}, {"color": "#444444", "from": "Horimiya", "to": "Heterosexual"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world!", "to": "Isekai"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world!", "to": "Satire"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world!", "to": "Parody"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world!", "to": "Primarily Female Cast"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world!", "to": "Ensemble Cast"}, {"color": "#444444", "from": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "to": "Demons"}, {"color": "#444444", "from": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "to": "Swordplay"}, {"color": "#444444", "from": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "to": "Shounen"}, {"color": "#444444", "from": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "to": "Tragedy"}, {"color": "#444444", "from": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", "to": "Trains"}, {"color": "#444444", "from": "Bleach", "to": "Swordplay"}, {"color": "#444444", "from": "Bleach", "to": "Shounen"}, {"color": "#444444", "from": "Bleach", "to": "Super Power"}, {"color": "#444444", "from": "Bleach", "to": "Afterlife"}, {"color": "#444444", "from": "Bleach", "to": "Ghost"}, {"color": "#444444", "from": "Parasyte -the maxim-", "to": "Body Horror"}, {"color": "#444444", "from": "Parasyte -the maxim-", "to": "Shapeshifting"}, {"color": "#444444", "from": "Parasyte -the maxim-", "to": "Survival"}, {"color": "#444444", "from": "Parasyte -the maxim-", "to": "Philosophy"}, {"color": "#444444", "from": "Parasyte -the maxim-", "to": "Male Protagonist"}, {"color": "#444444", "from": "DARLING in the FRANXX", "to": "Cohabitation"}, {"color": "#444444", "from": "DARLING in the FRANXX", "to": "Psychosexual"}, {"color": "#444444", "from": "DARLING in the FRANXX", "to": "Super Robot"}, {"color": "#444444", "from": "DARLING in the FRANXX", "to": "Orphan"}, {"color": "#444444", "from": "DARLING in the FRANXX", "to": "Post-Apocalyptic"}, {"color": "#444444", "from": "Code Geass: Lelouch of the Rebellion", "to": "Anti-Hero"}, {"color": "#444444", "from": "Code Geass: Lelouch of the Rebellion", "to": "War"}, {"color": "#444444", "from": "Code Geass: Lelouch of the Rebellion", "to": "Military"}, {"color": "#444444", "from": "Code Geass: Lelouch of the Rebellion", "to": "Politics"}, {"color": "#444444", "from": "Code Geass: Lelouch of the Rebellion", "to": "Class Struggle"}, {"color": "#444444", "from": "Neon Genesis Evangelion", "to": "Philosophy"}, {"color": "#444444", "from": "Neon Genesis Evangelion", "to": "Coming of Age"}, {"color": "#444444", "from": "Neon Genesis Evangelion", "to": "Tragedy"}, {"color": "#444444", "from": "Neon Genesis Evangelion", "to": "Super Robot"}, {"color": "#444444", "from": "Neon Genesis Evangelion", "to": "Dystopian"}, {"color": "#444444", "from": "Fire Force", "to": "Firefighters"}, {"color": "#444444", "from": "Fire Force", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Fire Force", "to": "Super Power"}, {"color": "#444444", "from": "Fire Force", "to": "Demons"}, {"color": "#444444", "from": "Fire Force", "to": "Shounen"}, {"color": "#444444", "from": "Spirited Away", "to": "Female Protagonist"}, {"color": "#444444", "from": "Spirited Away", "to": "Youkai"}, {"color": "#444444", "from": "Spirited Away", "to": "Coming of Age"}, {"color": "#444444", "from": "Spirited Away", "to": "Curses"}, {"color": "#444444", "from": "Spirited Away", "to": "Magic"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "to": "Demons"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "to": "Swordplay"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "to": "Shounen"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "to": "Male Protagonist"}, {"color": "#444444", "from": "Demon Slayer: Kimetsu no Yaiba Entertainment District Arc", "to": "Oiran"}, {"color": "#444444", "from": "JoJo\u0027s Bizarre Adventure (TV)", "to": "Male Protagonist"}, {"color": "#444444", "from": "JoJo\u0027s Bizarre Adventure (TV)", "to": "Super Power"}, {"color": "#444444", "from": "JoJo\u0027s Bizarre Adventure (TV)", "to": "Primarily Male Cast"}, {"color": "#444444", "from": "JoJo\u0027s Bizarre Adventure (TV)", "to": "Urban Fantasy"}, {"color": "#444444", "from": "JoJo\u0027s Bizarre Adventure (TV)", "to": "Vampire"}, {"color": "#444444", "from": "JUJUTSU KAISEN Season 2", "to": "Urban"}, {"color": "#444444", "from": "JUJUTSU KAISEN Season 2", "to": "Curses"}, {"color": "#444444", "from": "JUJUTSU KAISEN Season 2", "to": "Tragedy"}, {"color": "#444444", "from": "JUJUTSU KAISEN Season 2", "to": "Super Power"}, {"color": "#444444", "from": "JUJUTSU KAISEN Season 2", "to": "Shounen"}, {"color": "#444444", "from": "Death Parade", "to": "Death Game"}, {"color": "#444444", "from": "Death Parade", "to": "Afterlife"}, {"color": "#444444", "from": "Death Parade", "to": "Philosophy"}, {"color": "#444444", "from": "Death Parade", "to": "Tragedy"}, {"color": "#444444", "from": "Death Parade", "to": "Amnesia"}, {"color": "#444444", "from": "One-Punch Man Season 2", "to": "Superhero"}, {"color": "#444444", "from": "One-Punch Man Season 2", "to": "Urban"}, {"color": "#444444", "from": "One-Punch Man Season 2", "to": "Super Power"}, {"color": "#444444", "from": "One-Punch Man Season 2", "to": "Male Protagonist"}, {"color": "#444444", "from": "One-Punch Man Season 2", "to": "Parody"}, {"color": "#444444", "from": "Cowboy Bebop", "to": "Space"}, {"color": "#444444", "from": "Cowboy Bebop", "to": "Crime"}, {"color": "#444444", "from": "Cowboy Bebop", "to": "Episodic"}, {"color": "#444444", "from": "Cowboy Bebop", "to": "Ensemble Cast"}, {"color": "#444444", "from": "Cowboy Bebop", "to": "Primarily Adult Cast"}, {"color": "#444444", "from": "Blue Exorcist", "to": "Demons"}, {"color": "#444444", "from": "Blue Exorcist", "to": "Shounen"}, {"color": "#444444", "from": "Blue Exorcist", "to": "Super Power"}, {"color": "#444444", "from": "Blue Exorcist", "to": "Youkai"}, {"color": "#444444", "from": "Blue Exorcist", "to": "Male Protagonist"}, {"color": "#444444", "from": "Kakegurui", "to": "Gambling"}, {"color": "#444444", "from": "Kakegurui", "to": "Female Protagonist"}, {"color": "#444444", "from": "Kakegurui", "to": "School"}, {"color": "#444444", "from": "Kakegurui", "to": "Primarily Female Cast"}, {"color": "#444444", "from": "Kakegurui", "to": "Masochism"}, {"color": "#444444", "from": "The Rising of the Shield Hero", "to": "Isekai"}, {"color": "#444444", "from": "The Rising of the Shield Hero", "to": "Male Protagonist"}, {"color": "#444444", "from": "The Rising of the Shield Hero", "to": "Conspiracy"}, {"color": "#444444", "from": "The Rising of the Shield Hero", "to": "Travel"}, {"color": "#444444", "from": "The Rising of the Shield Hero", "to": "Revenge"}, {"color": "#444444", "from": "Frieren: Beyond Journey\u2019s End", "to": "Travel"}, {"color": "#444444", "from": "Frieren: Beyond Journey\u2019s End", "to": "Magic"}, {"color": "#444444", "from": "Frieren: Beyond Journey\u2019s End", "to": "Elf"}, {"color": "#444444", "from": "Frieren: Beyond Journey\u2019s End", "to": "Female Protagonist"}, {"color": "#444444", "from": "Frieren: Beyond Journey\u2019s End", "to": "Time Skip"}, {"color": "#444444", "from": "Sword Art Online II", "to": "Virtual World"}, {"color": "#444444", "from": "Sword Art Online II", "to": "Video Games"}, {"color": "#444444", "from": "Sword Art Online II", "to": "Male Protagonist"}, {"color": "#444444", "from": "Sword Art Online II", "to": "Primarily Female Cast"}, {"color": "#444444", "from": "Sword Art Online II", "to": "Battle Royale"}, {"color": "#444444", "from": "That Time I Got Reincarnated as a Slime", "to": "Isekai"}, {"color": "#444444", "from": "That Time I Got Reincarnated as a Slime", "to": "Reincarnation"}, {"color": "#444444", "from": "That Time I Got Reincarnated as a Slime", "to": "Magic"}, {"color": "#444444", "from": "That Time I Got Reincarnated as a Slime", "to": "Found Family"}, {"color": "#444444", "from": "That Time I Got Reincarnated as a Slime", "to": "Kingdom Management"}, {"color": "#444444", "from": "Mob Psycho 100 II", "to": "Super Power"}, {"color": "#444444", "from": "Mob Psycho 100 II", "to": "Coming of Age"}, {"color": "#444444", "from": "Mob Psycho 100 II", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Mob Psycho 100 II", "to": "Male Protagonist"}, {"color": "#444444", "from": "Mob Psycho 100 II", "to": "Philosophy"}, {"color": "#444444", "from": "Tokyo Revengers", "to": "Gangs"}, {"color": "#444444", "from": "Tokyo Revengers", "to": "Delinquents"}, {"color": "#444444", "from": "Tokyo Revengers", "to": "Time Manipulation"}, {"color": "#444444", "from": "Tokyo Revengers", "to": "Age Regression"}, {"color": "#444444", "from": "Tokyo Revengers", "to": "Male Protagonist"}, {"color": "#444444", "from": "Angel Beats!", "to": "Afterlife"}, {"color": "#444444", "from": "Angel Beats!", "to": "Tragedy"}, {"color": "#444444", "from": "Angel Beats!", "to": "School"}, {"color": "#444444", "from": "Angel Beats!", "to": "Amnesia"}, {"color": "#444444", "from": "Angel Beats!", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Mushoku Tensei: Jobless Reincarnation", "to": "Isekai"}, {"color": "#444444", "from": "Mushoku Tensei: Jobless Reincarnation", "to": "Reincarnation"}, {"color": "#444444", "from": "Mushoku Tensei: Jobless Reincarnation", "to": "Magic"}, {"color": "#444444", "from": "Mushoku Tensei: Jobless Reincarnation", "to": "Male Protagonist"}, {"color": "#444444", "from": "Mushoku Tensei: Jobless Reincarnation", "to": "Rehabilitation"}, {"color": "#444444", "from": "Classroom of the Elite", "to": "School"}, {"color": "#444444", "from": "Classroom of the Elite", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Classroom of the Elite", "to": "Ensemble Cast"}, {"color": "#444444", "from": "Classroom of the Elite", "to": "Male Protagonist"}, {"color": "#444444", "from": "Classroom of the Elite", "to": "Anti-Hero"}, {"color": "#444444", "from": "Kaguya-sama: Love is War?", "to": "School"}, {"color": "#444444", "from": "Kaguya-sama: Love is War?", "to": "School Club"}, {"color": "#444444", "from": "Kaguya-sama: Love is War?", "to": "Ensemble Cast"}, {"color": "#444444", "from": "Kaguya-sama: Love is War?", "to": "Tsundere"}, {"color": "#444444", "from": "Kaguya-sama: Love is War?", "to": "Female Protagonist"}, {"color": "#444444", "from": "Attack on Titan Final Season Part 2", "to": "War"}, {"color": "#444444", "from": "Attack on Titan Final Season Part 2", "to": "Tragedy"}, {"color": "#444444", "from": "Attack on Titan Final Season Part 2", "to": "Revenge"}, {"color": "#444444", "from": "Attack on Titan Final Season Part 2", "to": "Anti-Hero"}, {"color": "#444444", "from": "Attack on Titan Final Season Part 2", "to": "Military"}, {"color": "#444444", "from": "The Future Diary", "to": "Battle Royale"}, {"color": "#444444", "from": "The Future Diary", "to": "Death Game"}, {"color": "#444444", "from": "The Future Diary", "to": "Survival"}, {"color": "#444444", "from": "The Future Diary", "to": "Yandere"}, {"color": "#444444", "from": "The Future Diary", "to": "Tragedy"}, {"color": "#444444", "from": "Charlotte", "to": "Super Power"}, {"color": "#444444", "from": "Charlotte", "to": "Time Manipulation"}, {"color": "#444444", "from": "Charlotte", "to": "Tragedy"}, {"color": "#444444", "from": "Charlotte", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Charlotte", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Solo Leveling", "to": "Dungeon"}, {"color": "#444444", "from": "Solo Leveling", "to": "Male Protagonist"}, {"color": "#444444", "from": "Solo Leveling", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Solo Leveling", "to": "Super Power"}, {"color": "#444444", "from": "Solo Leveling", "to": "Magic"}, {"color": "#444444", "from": "JUJUTSU KAISEN 0", "to": "Curses"}, {"color": "#444444", "from": "JUJUTSU KAISEN 0", "to": "Demons"}, {"color": "#444444", "from": "JUJUTSU KAISEN 0", "to": "Male Protagonist"}, {"color": "#444444", "from": "JUJUTSU KAISEN 0", "to": "Urban Fantasy"}, {"color": "#444444", "from": "JUJUTSU KAISEN 0", "to": "Shounen"}, {"color": "#444444", "from": "Bungo Stray Dogs", "to": "Super Power"}, {"color": "#444444", "from": "Bungo Stray Dogs", "to": "Crime"}, {"color": "#444444", "from": "Bungo Stray Dogs", "to": "Detective"}, {"color": "#444444", "from": "Bungo Stray Dogs", "to": "Mafia"}, {"color": "#444444", "from": "Bungo Stray Dogs", "to": "Urban Fantasy"}, {"color": "#444444", "from": "Kill la Kill", "to": "Henshin"}, {"color": "#444444", "from": "Kill la Kill", "to": "Female Protagonist"}, {"color": "#444444", "from": "Kill la Kill", "to": "Revenge"}, {"color": "#444444", "from": "Kill la Kill", "to": "Nudity"}, {"color": "#444444", "from": "Kill la Kill", "to": "Surreal Comedy"}, {"color": "#444444", "from": "My Hero Academia Season 5", "to": "Superhero"}, {"color": "#444444", "from": "My Hero Academia Season 5", "to": "Super Power"}, {"color": "#444444", "from": "My Hero Academia Season 5", "to": "Shounen"}, {"color": "#444444", "from": "My Hero Academia Season 5", "to": "Male Protagonist"}, {"color": "#444444", "from": "My Hero Academia Season 5", "to": "School"}, {"color": "#444444", "from": "My Dress-Up Darling", "to": "Cosplay"}, {"color": "#444444", "from": "My Dress-Up Darling", "to": "Otaku Culture"}, {"color": "#444444", "from": "My Dress-Up Darling", "to": "Fashion"}, {"color": "#444444", "from": "My Dress-Up Darling", "to": "Male Protagonist"}, {"color": "#444444", "from": "My Dress-Up Darling", "to": "Heterosexual"}, {"color": "#444444", "from": "Tokyo Ghoul \u221aA", "to": "Anti-Hero"}, {"color": "#444444", "from": "Tokyo Ghoul \u221aA", "to": "Body Horror"}, {"color": "#444444", "from": "Tokyo Ghoul \u221aA", "to": "Super Power"}, {"color": "#444444", "from": "Tokyo Ghoul \u221aA", "to": "Gore"}, {"color": "#444444", "from": "Tokyo Ghoul \u221aA", "to": "Military"}, {"color": "#444444", "from": "Food Wars!", "to": "Food"}, {"color": "#444444", "from": "Food Wars!", "to": "Nudity"}, {"color": "#444444", "from": "Food Wars!", "to": "Male Protagonist"}, {"color": "#444444", "from": "Food Wars!", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Food Wars!", "to": "School"}, {"color": "#444444", "from": "Made in Abyss", "to": "Survival"}, {"color": "#444444", "from": "Made in Abyss", "to": "Outdoor Activities"}, {"color": "#444444", "from": "Made in Abyss", "to": "Primarily Child Cast"}, {"color": "#444444", "from": "Made in Abyss", "to": "Environmental"}, {"color": "#444444", "from": "Made in Abyss", "to": "Travel"}, {"color": "#444444", "from": "HAIKYU!! 2nd Season", "to": "Volleyball"}, {"color": "#444444", "from": "HAIKYU!! 2nd Season", "to": "School Club"}, {"color": "#444444", "from": "HAIKYU!! 2nd Season", "to": "Ensemble Cast"}, {"color": "#444444", "from": "HAIKYU!! 2nd Season", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "HAIKYU!! 2nd Season", "to": "Primarily Male Cast"}, {"color": "#444444", "from": "Overlord", "to": "Isekai"}, {"color": "#444444", "from": "Overlord", "to": "Anti-Hero"}, {"color": "#444444", "from": "Overlord", "to": "Skeleton"}, {"color": "#444444", "from": "Overlord", "to": "Virtual World"}, {"color": "#444444", "from": "Overlord", "to": "Male Protagonist"}, {"color": "#444444", "from": "Anohana: The Flower We Saw That Day", "to": "Coming of Age"}, {"color": "#444444", "from": "Anohana: The Flower We Saw That Day", "to": "Tragedy"}, {"color": "#444444", "from": "Anohana: The Flower We Saw That Day", "to": "Ghost"}, {"color": "#444444", "from": "Anohana: The Flower We Saw That Day", "to": "Rehabilitation"}, {"color": "#444444", "from": "Anohana: The Flower We Saw That Day", "to": "Hikikomori"}, {"color": "#444444", "from": "The Devil is a Part-Timer!", "to": "Reverse Isekai"}, {"color": "#444444", "from": "The Devil is a Part-Timer!", "to": "Demons"}, {"color": "#444444", "from": "The Devil is a Part-Timer!", "to": "Isekai"}, {"color": "#444444", "from": "The Devil is a Part-Timer!", "to": "Work"}, {"color": "#444444", "from": "The Devil is a Part-Timer!", "to": "Male Protagonist"}, {"color": "#444444", "from": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "to": "Dungeon"}, {"color": "#444444", "from": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "to": "Male Protagonist"}, {"color": "#444444", "from": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "to": "Gods"}, {"color": "#444444", "from": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "to": "Medieval"}, {"color": "#444444", "from": "Is It Wrong to Try to Pick Up Girls in a Dungeon?", "to": "Magic"}, {"color": "#444444", "from": "Soul Eater", "to": "Super Power"}, {"color": "#444444", "from": "Soul Eater", "to": "Ensemble Cast"}, {"color": "#444444", "from": "Soul Eater", "to": "Shounen"}, {"color": "#444444", "from": "Soul Eater", "to": "Magic"}, {"color": "#444444", "from": "Soul Eater", "to": "School"}, {"color": "#444444", "from": "Another", "to": "Tragedy"}, {"color": "#444444", "from": "Another", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Another", "to": "School"}, {"color": "#444444", "from": "Another", "to": "Gore"}, {"color": "#444444", "from": "Another", "to": "Memory Manipulation"}, {"color": "#444444", "from": "Fairy Tail", "to": "Magic"}, {"color": "#444444", "from": "Fairy Tail", "to": "Shounen"}, {"color": "#444444", "from": "Fairy Tail", "to": "Fairy Tale"}, {"color": "#444444", "from": "Fairy Tail", "to": "Found Family"}, {"color": "#444444", "from": "Fairy Tail", "to": "Ensemble Cast"}, {"color": "#444444", "from": "My Teen Romantic Comedy SNAFU", "to": "School"}, {"color": "#444444", "from": "My Teen Romantic Comedy SNAFU", "to": "School Club"}, {"color": "#444444", "from": "My Teen Romantic Comedy SNAFU", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "My Teen Romantic Comedy SNAFU", "to": "Male Protagonist"}, {"color": "#444444", "from": "My Teen Romantic Comedy SNAFU", "to": "Philosophy"}, {"color": "#444444", "from": "Gurren Lagann", "to": "Super Robot"}, {"color": "#444444", "from": "Gurren Lagann", "to": "Coming of Age"}, {"color": "#444444", "from": "Gurren Lagann", "to": "Found Family"}, {"color": "#444444", "from": "Gurren Lagann", "to": "Male Protagonist"}, {"color": "#444444", "from": "Gurren Lagann", "to": "Post-Apocalyptic"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "to": "Isekai"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "to": "Satire"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "to": "Parody"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "to": "Magic"}, {"color": "#444444", "from": "KONOSUBA -God\u0027s blessing on this wonderful world! 2", "to": "Male Protagonist"}, {"color": "#444444", "from": "Dororo", "to": "Demons"}, {"color": "#444444", "from": "Dororo", "to": "Revenge"}, {"color": "#444444", "from": "Dororo", "to": "Disability"}, {"color": "#444444", "from": "Dororo", "to": "Swordplay"}, {"color": "#444444", "from": "Dororo", "to": "Tragedy"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World- Season 2", "to": "Isekai"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World- Season 2", "to": "Time Manipulation"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World- Season 2", "to": "Tragedy"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World- Season 2", "to": "Time Loop"}, {"color": "#444444", "from": "Re:ZERO -Starting Life in Another World- Season 2", "to": "Alternate Universe"}, {"color": "#444444", "from": "Assassination Classroom Second Season", "to": "Assassins"}, {"color": "#444444", "from": "Assassination Classroom Second Season", "to": "School"}, {"color": "#444444", "from": "Assassination Classroom Second Season", "to": "Teacher"}, {"color": "#444444", "from": "Assassination Classroom Second Season", "to": "Primarily Teen Cast"}, {"color": "#444444", "from": "Assassination Classroom Second Season", "to": "Coming of Age"}, {"color": "#444444", "from": "I Want to Eat Your Pancreas", "to": "Tragedy"}, {"color": "#444444", "from": "I Want to Eat Your Pancreas", "to": "Coming of Age"}, {"color": "#444444", "from": "I Want to Eat Your Pancreas", "to": "Male Protagonist"}, {"color": "#444444", "from": "I Want to Eat Your Pancreas", "to": "Female Protagonist"}, {"color": "#444444", "from": "I Want to Eat Your Pancreas", "to": "Philosophy"}, {"color": "#444444", "from": "DAN DA DAN", "to": "Urban Fantasy"}, {"color": "#444444", "from": "DAN DA DAN", "to": "Youkai"}, {"color": "#444444", "from": "DAN DA DAN", "to": "Ghost"}, {"color": "#444444", "from": "DAN DA DAN", "to": "Aliens"}, {"color": "#444444", "from": "DAN DA DAN", "to": "Super Power"}, {"color": "#444444", "from": "HAIKYU!! 3rd Season", "to": "Volleyball"}, {"color": "#444444", "from": "HAIKYU!! 3rd Season", "to": "School Club"}, {"color": "#444444", "from": "HAIKYU!! 3rd Season", "to": "Shounen"}, {"color": "#444444", "from": "HAIKYU!! 3rd Season", "to": "Male Protagonist"}, {"color": "#444444", "from": "HAIKYU!! 3rd Season", "to": "Primarily Male Cast"}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "enabled": true,
+        "repulsion": {
+            "centralGravity": 0.2,
+            "damping": 0.09,
+            "nodeDistance": 150,
+            "springConstant": 0.05,
+            "springLength": 200
+        },
+        "solver": "repulsion",
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+                    network.on("selectNode", neighbourhoodHighlight);
+                  
+
+                  
+
+
+                  
+                      network.on("stabilizationProgress", function(params) {
+                          document.getElementById('loadingBar').removeAttribute("style");
+                          var maxWidth = 496;
+                          var minWidth = 20;
+                          var widthFactor = params.iterations/params.total;
+                          var width = Math.max(minWidth,maxWidth * widthFactor);
+                          document.getElementById('bar').style.width = width + 'px';
+                          document.getElementById('text').innerHTML = Math.round(widthFactor*100) + '%';
+                      });
+                      network.once("stabilizationIterationsDone", function() {
+                          document.getElementById('text').innerHTML = '100%';
+                          document.getElementById('bar').style.width = '496px';
+                          document.getElementById('loadingBar').style.opacity = 0;
+                          // really clean the dom element
+                          setTimeout(function () {document.getElementById('loadingBar').style.display = 'none';}, 500);
+                      });
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>
