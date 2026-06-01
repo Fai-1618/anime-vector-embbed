@@ -31,7 +31,7 @@ query ($page: Int, $perPage: Int) {
 current_page = 1
 max_pages_to_scrape = 10
 all_anime_data = []
-output_filename = "anime_dataset.json"
+output_filename = "AniList DB/anime_dataset.json"
 
 print("Starting the AniList scraper...")
 

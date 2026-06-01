@@ -4,6 +4,7 @@ import shutil
 import os
 
 scripts_to_run = [
+    "AniList DB/scraper.py",
     "masher.py",
     "interactive_map.py"
 ]
