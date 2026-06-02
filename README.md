@@ -6,7 +6,7 @@ Windows
 '''
 git clone https://github.com/Fai-1618/anime-vector-embbed.git
 
-cd anime-clustering-engine
+cd anime-vector-embbed
 
 python -m venv .venv
 
