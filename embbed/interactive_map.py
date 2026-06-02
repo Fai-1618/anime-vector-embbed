@@ -6,7 +6,7 @@ from sklearn.decomposition import PCA
 from sklearn.cluster import KMeans
 
 input_filename = "anime_embeddings.json"
-OUTPUT_FILE = "anime_clusters_export.txt"
+OUTPUT_FILE = "../anime_clusters_export.txt"
 
 print("Loading vector database...")
 with open(input_filename, 'r', encoding='utf-8') as f:
