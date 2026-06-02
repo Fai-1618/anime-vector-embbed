@@ -1,13 +1,17 @@
-To clone the repository and set up your virtual environment copy and paste the respective bash cmd by operating system into terminal:
+To clone the repository and set up your virtual environment, copy and paste the respective bash cmd by operating system into terminal:
 
 
 Windows
 
 '''
 git clone https://github.com/Fai-1618/anime-vector-embbed.git
+
 cd anime-clustering-engine
+
 python -m venv .venv
+
 .venv\Scripts\activate
+
 pip install -r requirements.txt
 '''
 
@@ -15,9 +19,13 @@ MacOs
 
 '''
 git clone https://github.com/Fai-1618/anime-vector-embbed.git
+
 cd anime-vector-embbed
+
 python -m venv .venv
+
 source .venv/bin/activate
+
 pip install -r requirements.txt
 '''
 
